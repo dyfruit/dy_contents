@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DAYOUNG CONTENTS DESIGN ARCHIVE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background-color: #0b0b0b;
+            color: #ffffff;
+            font-family: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        .ambient-bg {
+            position: fixed;
+            inset: -10%;
+            z-index: 0;
+            pointer-events: none;
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+            filter: blur(85px) saturate(1.25) brightness(0.45);
+            transform: scale(1.12);
+            opacity: 0;
+            transition: background-image 0.55s ease, opacity 0.5s ease;
+        }
+
+        body.mode-card .ambient-bg.is-ready {
+            opacity: 0.72;
+        }
+
+        body.mode-grid .ambient-bg {
+            opacity: 0 !important;
+        }
+
+        body.mode-card {
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        body.mode-grid {
+            height: auto;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .stage {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.mode-grid .stage {
+            height: auto;
+            min-height: 100dvh;
+            display: block;
+            overflow: visible;
+            padding: 146px 32px 64px;
+        }
+
+        .stage.is-blurred {
+            filter: blur(12px);
+            transform: scale(0.985);
+            pointer-events: none;
+        }
+
+        /* 상단 띠 없는 플랫 헤더 */
+        .top-bar {
+            position: fixed;
+            top: 38px;
+            left: 0;
+            width: 100%;
+            padding: 0 44px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: start;
+            gap: 16px;
+            background: none;
+            border: none;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .title-group,
+        .view-switcher {
+            pointer-events: auto;
+        }
+
+        .title-group {
+            grid-column: 2;
+            justify-self: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .site-title {
+            font-family: 'Inter', 'Pretendard', sans-serif;
+            font-size: clamp(16px, 1.45vw, 22px);
+            font-weight: 400;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .site-sub {
+            font-family: 'Inter', 'Pretendard', sans-serif;
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.58);
+            white-space: nowrap;
+        }
+
+        /* 테두리 없는 밑줄형 CARD / GRID 스위치 */
+        .view-switcher {
+            grid-column: 3;
+            justify-self: end;
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+            padding-top: 2px;
+            background: none;
+            border: none;
+        }
+
+        .mode-btn {
+            padding: 4px 0;
+            border: none;
+            border-bottom: 1.5px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.56);
+            font-family: 'Inter', 'Pretendard', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.18s ease, border-color 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .mode-btn:hover {
+            color: #ffffff;
+        }
+
+        .mode-btn.is-active {
+            color: #ffffff;
+            font-weight: 600;
+            border-bottom-color: #ffffff;
+        }
+
+        .loading-status {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.72);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .loading-status.is-hidden {
+            display: none;
+        }
+
+        /* 가로 무한 롤링 뷰포트 */
+        .carousel-viewport {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: pan-y;
+        }
+
+        .carousel-viewport:active {
+            cursor: grabbing;
+        }
+
+        .carousel-card {
+            --card-w: clamp(230px, 24.5vw, 355px);
+            position: absolute;
+            left: 50%;
+            top: 59%;
+            width: var(--card-w);
+            aspect-ratio: 1 / 1;
+            margin-left: calc(var(--card-w) / -2);
+            margin-top: calc(var(--card-w) / -2);
+            border-radius: 18px;
+            overflow: hidden;
+            background: #171717;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+            cursor: pointer;
+            transform-origin: center center;
+            will-change: transform, opacity, filter;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .carousel-card.is-center {
+            border-color: rgba(255, 255, 255, 0.42);
+            box-shadow: 0 40px 104px rgba(0, 0, 0, 0.92);
+        }
+
+        .carousel-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+
+        .carousel-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom,
+                    rgba(0, 0, 0, 0) 62%,
+                    rgba(0, 0, 0, 0.78) 100%);
+            pointer-events: none;
+        }
+
+        .card-caption {
+            position: absolute;
+            left: 18px;
+            bottom: 14px;
+            z-index: 2;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            color: rgba(255, 255, 255, 0.92);
+            pointer-events: none;
+        }
+
+        .scroll-hint {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.68);
+            pointer-events: none;
+            z-index: 40;
+            white-space: nowrap;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+
+        body.mode-grid .scroll-hint {
+            display: none;
+        }
+
+        /* GRID 모드: 전체 화면 반응형 그리드 (라운드 없음) */
+        body.mode-grid .carousel-viewport {
+            height: auto;
+            cursor: default;
+            touch-action: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 21vw, 310px), 1fr));
+            gap: 14px;
+        }
+
+        body.mode-grid .carousel-card {
+            position: relative !important;
+            left: auto !important;
+            top: auto !important;
+            width: 100% !important;
+            margin: 0 !important;
+            transform: none !important;
+            opacity: 1 !important;
+            filter: none !important;
+            visibility: visible !important;
+            pointer-events: auto !important;
+            z-index: 1 !important;
+            border-radius: 0;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: none;
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        body.mode-grid .carousel-card:hover {
+            border-color: rgba(255, 255, 255, 0.45);
+            transform: translateY(-2px) !important;
+        }
+
+        /* 원본 비율 유지 이미지 모달 팝업 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            cursor: pointer;
+            transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            padding: 28px;
+        }
+
+        .modal-backdrop.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-image-box {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 92vw;
+            max-height: 86vh;
+            background: transparent;
+            transform: scale(0.92);
+            opacity: 0;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+        }
+
+        .modal-backdrop.is-open .modal-image-box {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .modal-image-box img {
+            display: block;
+            max-width: 100%;
+            max-height: 86vh;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 36px 90px rgba(0, 0, 0, 0.75);
+            background: #141414;
+            cursor: zoom-out;
+        }
+
+        .modal-close {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            width: 40px;
+            height: 40px;
+            border-radius: 0;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(11, 11, 11, 0.88);
+            color: #ffffff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 110;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: #ffffff;
+            color: #0b0b0b;
+        }
+
+        @media (max-width: 768px) {
+            .ambient-bg {
+                display: none;
+            }
+
+            html,
+            body,
+            body.mode-card {
+                height: auto;
+                overflow-x: hidden;
+                overflow-y: auto;
+            }
+
+            .top-bar {
+                top: 14px;
+                padding: 0 16px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .title-group {
+                grid-column: auto;
+                justify-self: auto;
+                align-items: flex-start;
+                gap: 2px;
+            }
+
+            .site-title {
+                font-size: 12px;
+                letter-spacing: 0.04em;
+            }
+
+            .site-sub {
+                font-size: 9px;
+                letter-spacing: 0.1em;
+            }
+
+            .view-switcher {
+                gap: 12px;
+                padding-top: 0;
+            }
+
+            .mode-btn {
+                font-size: 11px;
+            }
+
+            .stage,
+            body.mode-grid .stage {
+                height: auto;
+                min-height: 100dvh;
+                display: block;
+                overflow: visible;
+                padding: 78px 12px 36px;
+            }
+
+            .scroll-hint {
+                display: none;
+            }
+
+            .carousel-viewport,
+            body.mode-grid .carousel-viewport {
+                height: auto;
+                cursor: default;
+                touch-action: auto;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .carousel-card,
+            body.mode-grid .carousel-card {
+                position: relative !important;
+                left: auto !important;
+                top: auto !important;
+                width: 100% !important;
+                margin: 0 !important;
+                transform: none !important;
+                opacity: 1 !important;
+                filter: none !important;
+                visibility: visible !important;
+                pointer-events: auto !important;
+                z-index: 1 !important;
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .carousel-card.is-center {
+                border-color: transparent;
+                box-shadow: none;
+            }
+
+            .card-caption {
+                left: 10px;
+                bottom: 8px;
+                font-size: 10px;
+            }
+
+            .modal-backdrop {
+                padding: 16px;
+            }
+
+            .modal-image-box {
+                max-width: 94vw;
+                max-height: 82vh;
+            }
+
+            .modal-image-box img {
+                max-height: 82vh;
+                border-radius: 0;
+                border: none;
+                box-shadow: none;
+            }
+
+            .modal-close {
+                top: 14px;
+                right: 14px;
+            }
+        }
+    </style>
+</head>
+
+<body class="mode-card">
+
+    <div class="ambient-bg" id="ambientBg" aria-hidden="true"></div>
+
+    <header class="top-bar">
+        <div class="title-group">
+            <h1 class="site-title">DAYOUNG CONTENTS DESIGN ARCHIVE</h1>
+            <p class="site-sub">SELECTED WORK, 2026.12~</p>
+        </div>
+        <nav class="view-switcher" aria-label="보기 모드 전환">
+            <button type="button" class="mode-btn is-active" data-mode="card">CARD</button>
+            <button type="button" class="mode-btn" data-mode="grid">GRID</button>
+        </nav>
+    </header>
+
+    <div class="stage" id="stage">
+        <p class="loading-status" id="loadingStatus">LOADING IMAGES...</p>
+        <main class="carousel-viewport" id="carouselViewport"></main>
+        <p class="scroll-hint">SCROLL OR DRAG TO EXPLORE</p>
+    </div>
+
+    <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+        <button type="button" class="modal-close" id="modalClose" aria-label="닫기">✕</button>
+        <div class="modal-image-box" role="dialog" aria-modal="true">
+            <img id="modalImg" src="" alt="" />
+        </div>
+    </div>
+
+    <script>
+        const MAX_SCAN = 200;
+        const EXT_CANDIDATES = ['jpg', 'jpeg', 'png', 'webp'];
+
+        const ambientBg = document.getElementById('ambientBg');
+        const stage = document.getElementById('stage');
+        const viewport = document.getElementById('carouselViewport');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const modalBackdrop = document.getElementById('modalBackdrop');
+        const modalImg = document.getElementById('modalImg');
+        const modalClose = document.getElementById('modalClose');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        const mobileQuery = window.matchMedia('(max-width: 768px)');
+        let isMobile = mobileQuery.matches;
+        let viewMode = 'card';
+
+        let cards = [];
+        let imageSources = [];
+        let lastBgIndex = -1;
+
+        let targetOffset = 0;
+        let currentOffset = 0;
+        let isDragging = false;
+        let hasDragged = false;
+        let startX = 0;
+
+        function isFlatGridLayout() {
+            return isMobile || viewMode === 'grid';
+        }
+
+        function mod(n, m) {
+            return ((n % m) + m) % m;
+        }
+
+        function updateAmbientBg(centerIdx) {
+            if (!ambientBg || imageSources.length === 0) return;
+            const safeIdx = mod(Math.round(centerIdx), imageSources.length);
+            if (safeIdx === lastBgIndex) return;
+            lastBgIndex = safeIdx;
+            ambientBg.style.backgroundImage = `url("${encodeURI(imageSources[safeIdx])}")`;
+            ambientBg.classList.add('is-ready');
+        }
+
+        function clearFlatStyles() {
+            cards.forEach((card) => {
+                card.classList.remove('is-center');
+                card.style.visibility = '';
+                card.style.pointerEvents = '';
+                card.style.opacity = '';
+                card.style.filter = '';
+                card.style.transform = '';
+                card.style.zIndex = '';
+            });
+        }
+
+        function setViewMode(nextMode) {
+            viewMode = nextMode === 'grid' ? 'grid' : 'card';
+            document.body.classList.toggle('mode-card', viewMode === 'card');
+            document.body.classList.toggle('mode-grid', viewMode === 'grid');
+
+            modeBtns.forEach((btn) => {
+                const active = btn.dataset.mode === viewMode;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-pressed', String(active));
+            });
+
+            if (isFlatGridLayout()) {
+                clearFlatStyles();
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            } else {
+                updateAmbientBg(currentOffset);
+            }
+        }
+
+        modeBtns.forEach((btn) => {
+            btn.addEventListener('click', () => setViewMode(btn.dataset.mode));
+        });
+
+        function updateCaptions() {
+            const totalStr = String(cards.length).padStart(2, '0');
+            cards.forEach((card, idx) => {
+                const cap = card.querySelector('.card-caption');
+                if (cap) {
+                    cap.textContent = `${String(idx + 1).padStart(2, '0')} / ${totalStr}`;
+                }
+            });
+        }
+
+        function appendCard(src) {
+            const idx = cards.length;
+            const el = document.createElement('div');
+            el.className = 'carousel-card';
+
+            const img = document.createElement('img');
+            img.src = encodeURI(src);
+            img.alt = `콘텐츠 디자인 ${idx + 1}`;
+            img.loading = 'eager';
+
+            const caption = document.createElement('span');
+            caption.className = 'card-caption';
+
+            el.appendChild(img);
+            el.appendChild(caption);
+
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!isFlatGridLayout() && hasDragged) return;
+                openModal(src, idx);
+            });
+
+            viewport.appendChild(el);
+            cards.push(el);
+            imageSources.push(src);
+            loadingStatus.classList.add('is-hidden');
+            updateCaptions();
+
+            if (idx === 0) {
+                updateAmbientBg(0);
+            }
+        }
+
+        async function loadImagesAuto() {
+            const found = [];
+            for (let i = 1; i <= MAX_SCAN; i++) {
+                let matched = null;
+                for (const ext of EXT_CANDIDATES) {
+                    const url = encodeURI(`images/img (${i}).${ext}`);
+                    const ok = await new Promise((resolve) => {
+                        const probe = new Image();
+                        probe.onload = () => resolve(true);
+                        probe.onerror = () => resolve(false);
+                        probe.src = url;
+                    });
+                    if (ok) {
+                        matched = `images/img (${i}).${ext}`;
+                        break;
+                    }
+                }
+                if (matched) {
+                    found.push(matched);
+                    appendCard(matched);
+                }
+            }
+            if (found.length === 0) {
+                loadingStatus.textContent = 'IMAGES NOT FOUND IN /images/';
+            }
+            return found;
+        }
+
+        function render() {
+            if (isFlatGridLayout() || cards.length === 0) {
+                requestAnimationFrame(render);
+                return;
+            }
+
+            const total = cards.length;
+            currentOffset += (targetOffset - currentOffset) * 0.11;
+            updateAmbientBg(currentOffset);
+
+            const firstCard = cards[0];
+            const cardW = firstCard.getBoundingClientRect().width || 300;
+            const spacing = cardW * 1.06;
+            const half = total / 2;
+            const cullDist = Math.max(4.0, (window.innerWidth * 0.65) / spacing + 1);
+
+            let nearestIdx = 0;
+            let nearestDist = Infinity;
+
+            cards.forEach((card, i) => {
+                let rel = mod(i - currentOffset, total);
+                if (rel > half) rel -= total;
+
+                const absRel = Math.abs(rel);
+                if (absRel < nearestDist) {
+                    nearestDist = absRel;
+                    nearestIdx = i;
+                }
+
+                if (absRel > cullDist) {
+                    card.style.visibility = 'hidden';
+                    card.style.pointerEvents = 'none';
+                    return;
+                }
+
+                card.style.visibility = 'visible';
+                card.style.pointerEvents = 'auto';
+
+                const focus = Math.max(0, 1 - Math.min(absRel, 1.6) / 1.6);
+                const smoothFocus = focus * focus * (3 - 2 * focus);
+
+                const x = rel * spacing;
+                const scale = 0.66 + smoothFocus * 0.82;
+                const brightness = 0.34 + smoothFocus * 0.74;
+                const opacity = absRel > cullDist - 0.8 ? Math.max(0, (cullDist - absRel) / 0.8) : (0.42 + smoothFocus * 0.58);
+                const zIndex = Math.round(300 - absRel * 40);
+
+                card.style.zIndex = zIndex;
+                card.style.opacity = Math.min(1, opacity).toFixed(3);
+                card.style.filter = `brightness(${brightness.toFixed(2)})`;
+                card.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) scale(${scale.toFixed(3)})`;
+            });
+
+            cards.forEach((card, i) => {
+                card.classList.toggle('is-center', i === nearestIdx && nearestDist < 0.45);
+            });
+
+            requestAnimationFrame(render);
+        }
+
+        mobileQuery.addEventListener('change', (e) => {
+            isMobile = e.matches;
+            if (isFlatGridLayout()) {
+                clearFlatStyles();
+            } else {
+                updateAmbientBg(currentOffset);
+            }
+        });
+
+        window.addEventListener(
+            'wheel',
+            (e) => {
+                if (isFlatGridLayout() || cards.length === 0 || modalBackdrop.classList.contains('is-open')) return;
+                e.preventDefault();
+                const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+                targetOffset += delta * 0.0042;
+            },
+            { passive: false }
+        );
+
+        viewport.addEventListener('pointerdown', (e) => {
+            if (isFlatGridLayout() || cards.length === 0 || modalBackdrop.classList.contains('is-open')) return;
+            isDragging = true;
+            hasDragged = false;
+            startX = e.clientX;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (isFlatGridLayout() || !isDragging) return;
+            const dx = e.clientX - startX;
+            if (Math.abs(dx) > 6) hasDragged = true;
+            startX = e.clientX;
+            targetOffset -= dx * 0.0055;
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (isFlatGridLayout() || !isDragging) return;
+            isDragging = false;
+            setTimeout(() => {
+                hasDragged = false;
+            }, 40);
+        });
+
+        function openModal(src, idx) {
+            const encoded = encodeURI(src);
+            modalImg.alt = `콘텐츠 디자인 ${idx + 1}`;
+            modalImg.src = '';
+            requestAnimationFrame(() => {
+                modalImg.src = encoded;
+            });
+            stage.classList.add('is-blurred');
+            modalBackdrop.classList.add('is-open');
+            modalBackdrop.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal() {
+            stage.classList.remove('is-blurred');
+            modalBackdrop.classList.remove('is-open');
+            modalBackdrop.setAttribute('aria-hidden', 'true');
+        }
+
+        modalClose.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeModal();
+        });
+        modalBackdrop.addEventListener('click', (e) => {
+            if (e.target.closest('#modalClose')) return;
+            closeModal();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalBackdrop.classList.contains('is-open')) {
+                closeModal();
+            }
+        });
+
+        render();
+        loadImagesAuto();
+    </script>
+</body>
+
+</html>
